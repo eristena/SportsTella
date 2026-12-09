@@ -17,9 +17,11 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.event.ListSelectionEvent;
@@ -37,7 +39,6 @@ public class App extends JFrame {
 		});
 	}
 
-
 	private JTextField txtNombre;
 	private JTextField txtApellidos;
 	private JTextField txtTelefono;
@@ -51,6 +52,15 @@ public class App extends JFrame {
 	private int[] aforos = { 15, 20, 12, 10, 25 };
 	private JTable tablaActividades;
 	private DefaultTableModel modeloActividades;
+	
+	//los dias y lo del formulario de reservas
+	private String[] dias = { "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo" };
+	private JComboBox<String> cmbSocios;
+	private JComboBox<String> cmbActividades;
+	private JComboBox<String> cmbDias;
+	private JSpinner spnPlazas;
+	private JTable tablaReservas;
+	private DefaultTableModel dtmReservas;
 	
 	public App() {
 		setTitle("Sport Tella");
@@ -263,12 +273,50 @@ public class App extends JFrame {
 
 		JPanel centroReservas = new JPanel(new GridLayout(1, 2, 10, 10));
 		centroReservas.add(panelCatalogo);
-		centroReservas.add(new JLabel("Formulario en otro momento", SwingConstants.CENTER));
+		// el formulario de reservas
+		JPanel panelFormReservas = new JPanel(new BorderLayout(10, 10));
+
+		JPanel formReserva = new JPanel(new GridLayout(5, 2, 5, 5));
+
+		JLabel lblSocio = new JLabel("Socio:");
+		cmbSocios = new JComboBox<String>();
+		formReserva.add(lblSocio);
+		formReserva.add(cmbSocios);
+
+		JLabel lblActividad = new JLabel("Actividad:");
+		cmbActividades = new JComboBox<String>(actividades);
+		formReserva.add(lblActividad);
+		formReserva.add(cmbActividades);
+
+		JLabel lblDia = new JLabel("Día:");
+		cmbDias = new JComboBox<String>(dias);
+		formReserva.add(lblDia);
+		formReserva.add(cmbDias);
+
+		JLabel lblPlazas = new JLabel("Plazas:");
+		SpinnerNumberModel modeloPlazas = new SpinnerNumberModel(1, 1, 10, 1);
+		
+		spnPlazas = new JSpinner(modeloPlazas);
+		formReserva.add(lblPlazas);
+		formReserva.add(spnPlazas);
+
+		JLabel lblBlanco = new JLabel("");
+		JButton btnReservar = new JButton("Reservar");
+		formReserva.add(lblBlanco);
+		formReserva.add(btnReservar);
+
+		panelFormReservas.add(formReserva, BorderLayout.NORTH);
+
+		// La tabla de reservas
+		String[] columnasReservas = { "Socio", "Actividad", "Día", "Plazas" };
+		dtmReservas = new DefaultTableModel(columnasReservas, 0);
+		tablaReservas = new JTable(dtmReservas);
+		tablaReservas.setRowHeight(25);
+		JScrollPane scrollReservas = new JScrollPane(tablaReservas);
+		panelFormReservas.add(scrollReservas, BorderLayout.CENTER);
+
+		centroReservas.add(panelFormReservas);
 		panelReservas.add(centroReservas, BorderLayout.CENTER);
-		
-		
-		
-		
 		
 		
 
