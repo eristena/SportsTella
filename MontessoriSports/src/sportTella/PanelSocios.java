@@ -1,0 +1,239 @@
+package sportTella;
+
+import java.awt.BorderLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
+import javax.swing.table.DefaultTableModel;
+
+public class PanelSocios extends JPanel {
+
+	private JTextField txtNombre;
+	private JTextField txtApellidos;
+	private JTextField txtTelefono;
+	private JTextField txtEdad;
+	private JComboBox<String> cmbCuota;
+	private JTable tablaSocios;
+	private DefaultTableModel modeloSocios;
+	private String[] cuotas = { "Básica", "Completa", "Estudiante" };
+
+	// la pestaña de reservas, para avisarle cuando cambian los socios
+	private PanelReservas panelReservas;
+
+	public PanelSocios(PanelReservas panelReservas) {
+		this.panelReservas = panelReservas;
+
+		setLayout(new BorderLayout(10, 10));
+		setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+
+		JLabel lblTitulo = new JLabel("GESTIÓN DE SOCIOS", SwingConstants.CENTER);
+		lblTitulo.setFont(new Font("Arial", Font.BOLD, 20));
+		add(lblTitulo, BorderLayout.NORTH);
+
+		JPanel panelIzquierda = new JPanel(new BorderLayout(10, 10));
+
+		JPanel formulario = new JPanel(new GridLayout(5, 2, 5, 5));
+		txtNombre = new JTextField();
+		txtApellidos = new JTextField();
+		txtTelefono = new JTextField();
+		txtEdad = new JTextField();
+		cmbCuota = new JComboBox<String>(cuotas);
+
+		formulario.add(new JLabel("Nombre:"));
+		formulario.add(txtNombre);
+		formulario.add(new JLabel("Apellidos:"));
+		formulario.add(txtApellidos);
+		formulario.add(new JLabel("Teléfono:"));
+		formulario.add(txtTelefono);
+		formulario.add(new JLabel("Edad:"));
+		formulario.add(txtEdad);
+		formulario.add(new JLabel("Tipo de cuota:"));
+		formulario.add(cmbCuota);
+		panelIzquierda.add(formulario, BorderLayout.NORTH);
+
+		JPanel botones = new JPanel(new GridLayout(4, 1, 5, 5));
+		JButton btnAlta = new JButton("Dar de alta");
+		JButton btnModificar = new JButton("Modificar");
+		JButton btnEliminar = new JButton("Eliminar");
+		JButton btnLimpiar = new JButton("Limpiar");
+		botones.add(btnAlta);
+		botones.add(btnModificar);
+		botones.add(btnEliminar);
+		botones.add(btnLimpiar);
+		panelIzquierda.add(botones, BorderLayout.CENTER);
+
+		JPanel zonaIzquierda = new JPanel(new BorderLayout());
+		zonaIzquierda.add(panelIzquierda, BorderLayout.NORTH);
+		add(zonaIzquierda, BorderLayout.WEST);
+
+		String[] columnas = { "Nombre", "Apellidos", "Teléfono", "Edad", "Cuota" };
+
+		modeloSocios = new DefaultTableModel(columnas, 0);
+
+		tablaSocios = new JTable(modeloSocios);
+		tablaSocios.setRowHeight(25);
+		JScrollPane scrollTabla = new JScrollPane(tablaSocios);
+		add(scrollTabla, BorderLayout.CENTER);
+
+		tablaSocios.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
+			@Override
+			public void valueChanged(ListSelectionEvent e) {
+				int fila = tablaSocios.getSelectedRow();
+				if (fila != -1) {
+					txtNombre.setText((String) modeloSocios.getValueAt(fila, 0));
+					txtApellidos.setText((String) modeloSocios.getValueAt(fila, 1));
+					txtTelefono.setText((String) modeloSocios.getValueAt(fila, 2));
+					txtEdad.setText("" + modeloSocios.getValueAt(fila, 3));
+					cmbCuota.setSelectedItem(modeloSocios.getValueAt(fila, 4));
+				}
+			}
+		});
+
+		btnAlta.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				if (datosCorrectos()) {
+					String nombre = txtNombre.getText().trim();
+					String apellidos = txtApellidos.getText().trim();
+					String telefono = txtTelefono.getText().trim();
+
+					// -1 porque al dar de alta no hay que saltarse ninguna fila
+					if (!existeSocio(nombre, apellidos, telefono, -1)) {
+						modeloSocios.addRow(new Object[] { nombre, apellidos, telefono,
+								Integer.parseInt(txtEdad.getText().trim()), cmbCuota.getSelectedItem() });
+						// lo añado tambien al desplegable de reservas
+						panelReservas.anadirSocio(nombre + " " + apellidos);
+						JOptionPane.showMessageDialog(PanelSocios.this, "Socio dado de alta.", "Alta",
+								JOptionPane.INFORMATION_MESSAGE);
+						limpiarFormulario();
+					}
+				}
+			}
+		});
+
+		btnModificar.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				int fila = tablaSocios.getSelectedRow();
+				if (fila == -1) {
+					JOptionPane.showMessageDialog(PanelSocios.this, "Selecciona un socio de la tabla.", "Modificar",
+							JOptionPane.ERROR_MESSAGE);
+				} else if (datosCorrectos()) {
+					String nombre = txtNombre.getText().trim();
+					String apellidos = txtApellidos.getText().trim();
+					String telefono = txtTelefono.getText().trim();
+
+					if (!existeSocio(nombre, apellidos, telefono, fila)) {
+						// quito el nombre viejo del desplegable y pongo el nuevo
+						panelReservas.quitarSocio(modeloSocios.getValueAt(fila, 0) + " " + modeloSocios.getValueAt(fila, 1));
+						panelReservas.anadirSocio(nombre + " " + apellidos);
+						modeloSocios.setValueAt(nombre, fila, 0);
+						modeloSocios.setValueAt(apellidos, fila, 1);
+						modeloSocios.setValueAt(telefono, fila, 2);
+						modeloSocios.setValueAt(Integer.parseInt(txtEdad.getText().trim()), fila, 3);
+						modeloSocios.setValueAt(cmbCuota.getSelectedItem(), fila, 4);
+						JOptionPane.showMessageDialog(PanelSocios.this, "Socio modificado.", "Modificar",
+								JOptionPane.INFORMATION_MESSAGE);
+						limpiarFormulario();
+					}
+				}
+			}
+		});
+
+		btnEliminar.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				int fila = tablaSocios.getSelectedRow();
+				if (fila == -1) {
+					JOptionPane.showMessageDialog(PanelSocios.this, "Selecciona un socio de la tabla.", "Eliminar",
+							JOptionPane.ERROR_MESSAGE);
+				} else {
+					int respuesta = JOptionPane.showConfirmDialog(PanelSocios.this, "¿Seguro que quieres eliminar este socio?",
+							"Eliminar", JOptionPane.YES_NO_OPTION);
+					if (respuesta == JOptionPane.YES_OPTION) {
+						// lo quito tambien del desplegable de reservas
+						panelReservas.quitarSocio(modeloSocios.getValueAt(fila, 0) + " " + modeloSocios.getValueAt(fila, 1));
+						modeloSocios.removeRow(fila);
+						limpiarFormulario();
+					}
+				}
+			}
+		});
+
+		btnLimpiar.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				limpiarFormulario();
+			}
+		});
+	}
+
+	// Comprueba que no haya campos vacíos y que la edad sea un número válido
+	private boolean datosCorrectos() {
+		if (txtNombre.getText().trim().isEmpty() || txtApellidos.getText().trim().isEmpty()
+				|| txtTelefono.getText().trim().isEmpty() || txtEdad.getText().trim().isEmpty()) {
+			JOptionPane.showMessageDialog(this, "Rellena todos los campos.", "Datos incompletos",
+					JOptionPane.ERROR_MESSAGE);
+			return false;
+		}
+		try {
+			int edad = Integer.parseInt(txtEdad.getText().trim());
+			if (edad <= 0) {
+				JOptionPane.showMessageDialog(this, "La edad tiene que ser mayor que 0.", "Edad incorrecta",
+						JOptionPane.ERROR_MESSAGE);
+				return false;
+			}
+		} catch (NumberFormatException ex) {
+			JOptionPane.showMessageDialog(this, "La edad tiene que ser un número entero.", "Edad incorrecta",
+					JOptionPane.ERROR_MESSAGE);
+			return false;
+		}
+		return true;
+	}
+
+	// filaIgnorar sirve para que al modificar no se compare el socio consigo mismo.
+	private boolean existeSocio(String nombre, String apellidos, String telefono, int filaIgnorar) {
+		for (int i = 0; i < modeloSocios.getRowCount(); i++) {
+			if (i != filaIgnorar) {
+				String nombreFila = (String) modeloSocios.getValueAt(i, 0);
+				String apellidosFila = (String) modeloSocios.getValueAt(i, 1);
+				String telefonoFila = (String) modeloSocios.getValueAt(i, 2);
+
+				if (telefonoFila.equals(telefono)) {
+					JOptionPane.showMessageDialog(this, "Ya existe un socio con ese teléfono.", "Socio duplicado",
+							JOptionPane.ERROR_MESSAGE);
+					return true;
+				}
+				if (nombreFila.equalsIgnoreCase(nombre) && apellidosFila.equalsIgnoreCase(apellidos)) {
+					JOptionPane.showMessageDialog(this, "Ya existe un socio con ese nombre y apellidos.",
+							"Socio duplicado", JOptionPane.ERROR_MESSAGE);
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private void limpiarFormulario() {
+		txtNombre.setText("");
+		txtApellidos.setText("");
+		txtTelefono.setText("");
+		txtEdad.setText("");
+		cmbCuota.setSelectedIndex(0);
+		tablaSocios.clearSelection();
+	}
+}
